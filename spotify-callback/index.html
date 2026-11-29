@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>SR-23 Spotify Authorization</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: #03050c; color: #eaf6ff;
+      font: 16px -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    main {
+      width: min(88vw, 440px); padding: 28px; box-sizing: border-box;
+      border: 1px solid #00e5ff; border-radius: 22px;
+      background: linear-gradient(145deg, #0a1020, #03050c);
+      box-shadow: 0 0 28px #00e5ff33;
+    }
+    h1 { color: #00e5ff; font-size: 20px; margin: 0 0 12px; }
+    p { line-height: 1.5; color: #b8cbe0; }
+    a {
+      display: inline-block; margin-top: 12px; padding: 13px 18px;
+      border-radius: 999px; background: #00e5ff; color: #03101a;
+      font-weight: 700; text-decoration: none;
+    }
+    code { overflow-wrap: anywhere; color: #9b78ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SR-23 / SPOTIFY AUTHORIZATION</h1>
+    <p id="status">Returning authorization to Scriptable…</p>
+    <a id="continue" href="#" hidden>Return to Scriptable</a>
+  </main>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const state = params.get("state");
+      const error = params.get("error");
+      const status = document.getElementById("status");
+      const link = document.getElementById("continue");
+
+      if ((!code && !error) || !state) {
+        status.textContent = "Authorization response is incomplete. Return to Scriptable and try again.";
+        return;
+      }
+
+      const callback = new URL("scriptable:///run/SR-23%20Spotify%20Auth");
+      if (code) callback.searchParams.set("code", code);
+      if (state) callback.searchParams.set("state", state);
+      if (error) callback.searchParams.set("error", error);
+
+      link.href = callback.toString();
+      link.hidden = false;
+      status.textContent = error
+        ? "Spotify authorization was not completed. Return to Scriptable for details."
+        : "Authorization received. Opening Scriptable…";
+
+      window.setTimeout(() => { window.location.href = callback.toString(); }, 500);
+    })();
+  </script>
+</body>
+</html>
