@@ -636,12 +636,17 @@
   return (days?days+'d ':'')+pad(hours)+'h '+pad(mins)+'m '+pad(s)+'s';
  }
  function renderMissionCountdowns(){document.querySelectorAll('[data-countdown]').forEach(el=>{const m=missions.find(x=>x.id===el.dataset.countdown);if(m)el.textContent=formatDuration(new Date(m.departure).getTime()-Date.now())})}
- function calendarMissionStatus(m,now){
+ function scheduledMissionStatus(m,now){
   if(m.status==="ABORTED")return "ABORTED";
-  const end=Date.parse(m.sourceEndDate||m.departure);
-  if(Number.isFinite(end)&&end<=now)return "COMPLETE";
+  // Apple Calendar events retain their existing automatic completion behavior.
+  if(m.source==="apple-calendar"&&m.statusOrigin==="schedule"){
+   const end=Date.parse(m.sourceEndDate||m.departure);
+   if(Number.isFinite(end)&&end<=now)return "COMPLETE";
+  }
+  // Any planned mission becomes active when its departure enters the current Galactic Cycle.
+  if(m.status!=="PLANNED")return m.status||"PLANNED";
   const departure=Date.parse(m.departure);
-  if(!Number.isFinite(departure))return m.status||"PLANNED";
+  if(!Number.isFinite(departure))return "PLANNED";
   const currentCycle=Math.floor((now-EPOCH)/CYCLE_MS);
   const departureCycle=Math.floor((departure-EPOCH)/CYCLE_MS);
   return departureCycle>currentCycle?"PLANNED":"ACTIVE";
@@ -649,8 +654,7 @@
  async function refreshCalendarMissionStatuses(){
   const now=Date.now(),changed=[],expected={};
   missions.forEach(m=>{
-   if(m.source!=="apple-calendar"||m.statusOrigin!=="schedule")return;
-   const next=calendarMissionStatus(m,now);
+   const next=scheduledMissionStatus(m,now);
    if(m.status!==next){expected[m.id]=JSON.parse(JSON.stringify(m));m.status=next;m.statusUpdatedAt=new Date(now).toISOString();changed.push(m)}
   });
   if(changed.length){
