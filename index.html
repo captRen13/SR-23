@@ -136,6 +136,21 @@
     </section>
     <section class="panel">
       <div class="between"><strong>Mission Register</strong><span class="muted" id="mission-sort-label">Sorted by departure</span></div>
+      <label class="field-label" for="mission-search">SEARCH MISSIONS</label>
+      <input class="field" id="mission-search" type="search" placeholder="Designation, destination, or objective…" autocomplete="off">
+      <div class="grid" style="margin-top:10px">
+        <div><label class="field-label" for="mission-status-filter">STATUS</label>
+          <select class="field" id="mission-status-filter">
+            <option value="ALL">All statuses</option><option value="PLANNED">Planned</option><option value="ACTIVE">Active</option><option value="ON HOLD">On hold</option><option value="COMPLETE">Complete</option><option value="ABORTED">Aborted</option>
+          </select>
+        </div>
+        <div><label class="field-label" for="mission-date-filter">DEPARTURE</label>
+          <select class="field" id="mission-date-filter">
+            <option value="ALL">All dates</option><option value="UPCOMING">Upcoming</option><option value="PAST">Past</option>
+          </select>
+        </div>
+      </div>
+      <div class="note" id="mission-filter-summary" aria-live="polite" style="margin-top:9px">Showing all missions.</div>
       <div id="mission-list" aria-live="polite"></div>
     </section>
     <section class="panel systems-panel">
@@ -663,13 +678,27 @@
  function renderMissions(){
   if(!$('mission-list'))return;
   const list=$('mission-list'),now=Date.now();
-  const sorted=[...missions].sort((a,b)=>{
+  const query=($('mission-search')?.value||'').trim().toLocaleLowerCase();
+  const statusFilter=$('mission-status-filter')?.value||'ALL';
+  const dateFilter=$('mission-date-filter')?.value||'ALL';
+  const matches=missions.filter(m=>{
+   const status=(m.status==='COMPLETED'?'COMPLETE':(m.status||'PLANNED')).toUpperCase();
+   const haystack=[m.title,m.destination,m.objective].filter(Boolean).join(' ').toLocaleLowerCase();
+   const departure=Date.parse(m.departure);
+   const textMatch=!query||haystack.includes(query);
+   const statusMatch=statusFilter==='ALL'||status===statusFilter;
+   const dateMatch=dateFilter==='ALL'||(dateFilter==='UPCOMING'?departure>=now:departure<now);
+   return textMatch&&statusMatch&&dateMatch;
+  });
+  const sorted=[...matches].sort((a,b)=>{
    const at=Date.parse(a.departure),bt=Date.parse(b.departure),af=at>=now,bf=bt>=now;
    if(af!==bf)return af?-1:1;
    return af?at-bt:bt-at;
   });
-  $('mission-total').textContent=String(missions.length);$('mission-upcoming').textContent=String(missions.filter(m=>(m.status==='PLANNED'||m.status==='ACTIVE')&&new Date(m.departure)>now).length);list.replaceChildren();
-  if(!sorted.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent='No missions in the register. Create your first mission order above.';list.appendChild(empty);return}
+  $('mission-total').textContent=String(missions.length);$('mission-upcoming').textContent=String(missions.filter(m=>(m.status==='PLANNED'||m.status==='ACTIVE')&&new Date(m.departure)>now).length);
+  $('mission-filter-summary').textContent='Showing '+sorted.length+' of '+missions.length+' mission(s).';
+  list.replaceChildren();
+  if(!sorted.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent=missions.length?'No missions match these search and filter settings.':'No missions in the register. Create your first mission above.';list.appendChild(empty);return}
   const firstPageSize=5,pageSize=10;
   const totalPages=sorted.length<=firstPageSize?1:1+Math.ceil((sorted.length-firstPageSize)/pageSize);
   missionPage=Math.max(0,Math.min(missionPage,totalPages-1));
@@ -788,6 +817,7 @@
   r.append(label,sd,gst,utc,go);r.classList.remove('hidden');
  }
  document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===btn));['clock','calendar','missions','system'].forEach(v=>$(v+'-view').classList.toggle('hidden',v!==btn.dataset.view));if(btn.dataset.view==='calendar')renderCalendar();if(btn.dataset.view==='missions')renderMissions()}));
+ ['mission-search','mission-status-filter','mission-date-filter'].forEach(id=>$(id).addEventListener(id==='mission-search'?'input':'change',()=>{missionPage=0;renderMissions()}));
  document.querySelectorAll('[data-move]').forEach(btn=>btn.addEventListener('click',()=>{const n=selected+Number(btn.dataset.move)*Number(btn.dataset.unit);if(n<0){$('jumperror').textContent='The timeline begins at Galactic Epoch 000.';return}if(!Number.isSafeInteger(n))return;$('jumperror').textContent='';selected=n;gridKey='';renderCalendar()}));
  $('jumpbutton').addEventListener('click',jump);$('stardateinput').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});$('convertbutton').addEventListener('click',convert);
  const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000);$('earthinput').value=local.toISOString().slice(0,16);
