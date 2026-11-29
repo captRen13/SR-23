@@ -141,7 +141,7 @@
       <div class="grid" style="margin-top:10px">
         <div><label class="field-label" for="mission-status-filter">STATUS</label>
           <select class="field" id="mission-status-filter">
-            <option value="ALL">All statuses</option><option value="PLANNED">Planned</option><option value="ACTIVE">Active</option><option value="ON HOLD">On hold</option><option value="COMPLETE">Complete</option><option value="ABORTED">Aborted</option>
+            <option value="ALL">Active & pending</option><option value="PLANNED">Planned</option><option value="ACTIVE">Active</option><option value="ON HOLD">On hold</option><option value="COMPLETE">Complete</option><option value="ABORTED">Aborted</option>
           </select>
         </div>
         <div><label class="field-label" for="mission-date-filter">DEPARTURE</label>
@@ -686,7 +686,8 @@
    const haystack=[m.title,m.destination,m.objective].filter(Boolean).join(' ').toLocaleLowerCase();
    const departure=Date.parse(m.departure);
    const textMatch=!query||haystack.includes(query);
-   const statusMatch=statusFilter==='ALL'||status===statusFilter;
+   // Default view hides terminal records; dedicated filters retain access to them.
+   const statusMatch=statusFilter==='ALL'?status!=='COMPLETE'&&status!=='ABORTED':status===statusFilter;
    const dateMatch=dateFilter==='ALL'||(dateFilter==='UPCOMING'?departure>=now:departure<now);
    return textMatch&&statusMatch&&dateMatch;
   });
