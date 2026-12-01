@@ -674,13 +674,12 @@
    const end=Date.parse(m.sourceEndDate||m.departure);
    if(Number.isFinite(end)&&end<=now)return "COMPLETE";
   }
-  // Any planned mission becomes active when its departure enters the current Galactic Cycle.
+  // Only planned missions are promoted automatically; manual/terminal states are preserved.
   if(m.status!=="PLANNED")return m.status||"PLANNED";
   const departure=Date.parse(m.departure);
   if(!Number.isFinite(departure))return "PLANNED";
-  const currentCycle=Math.floor((now-EPOCH)/CYCLE_MS);
-  const departureCycle=Math.floor((departure-EPOCH)/CYCLE_MS);
-  return departureCycle>currentCycle?"PLANNED":"ACTIVE";
+  const timeUntilDeparture=departure-now;
+  return timeUntilDeparture>=0&&timeUntilDeparture<=24*60*60*1000?"ACTIVE":"PLANNED";
  }
  async function refreshCalendarMissionStatuses(){
   const now=Date.now(),changed=[],expected={};
